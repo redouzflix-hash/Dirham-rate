@@ -1,6 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 
-// Composants icônes SVG intégrés (Zéro dépendance externe)
 const Icons = {
   TrendingUp: () => (
     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
@@ -93,123 +92,36 @@ export default function App() {
   const [alertTarget, setAlertTarget] = useState(10.95);
   const [alertSuccess, setAlertSuccess] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState('À l\'instant');
+  const [lastUpdated, setLastUpdated] = useState('Chargement...');
 
-  const marketRate = 10.8245;
-  const marketChange = +0.42;
+  const [marketRate, setMarketRate] = useState(10.8245);
+  const [providersData, setProvidersData] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const providersData = [
-    {
-      id: 'remitly',
-      name: 'Remitly',
-      logoBg: 'bg-blue-600',
-      logoText: 'R',
-      baseRate: 10.88,
-      promoRate: 10.98,
-      fee: 0,
-      minFeeAmount: 0,
-      standardFee: 1.99,
-      speedDetail: 'Reçu en minutes',
-      deliveryMethods: ['BANK', 'CASH', 'WALLET'],
-      badge: 'Meilleur Taux Global',
-      badgeColor: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
-      affiliateUrl: 'https://www.remitly.com',
-      trustScore: 'Élevé',
-    },
-    {
-      id: 'sendwave',
-      name: 'Sendwave',
-      logoBg: 'bg-yellow-500',
-      logoText: 'SW',
-      baseRate: 10.84,
-      promoRate: 10.89,
-      fee: 0,
-      minFeeAmount: 0,
-      standardFee: 0,
-      speedDetail: 'Moins de 5 min',
-      deliveryMethods: ['CASH', 'WALLET'],
-      badge: 'Zéro Frais Toujours',
-      badgeColor: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
-      affiliateUrl: 'https://www.sendwave.com',
-      trustScore: 'Très Élevé',
-    },
-    {
-      id: 'taptapsend',
-      name: 'TapTap Send',
-      logoBg: 'bg-emerald-600',
-      logoText: 'TT',
-      baseRate: 10.85,
-      promoRate: 10.92,
-      fee: 0,
-      minFeeAmount: 0,
-      standardFee: 0,
-      speedDetail: 'Quelques minutes',
-      deliveryMethods: ['CASH', 'WALLET', 'BANK'],
-      badge: 'Rapide & Gratuit',
-      badgeColor: 'bg-teal-500/20 text-teal-400 border-teal-500/30',
-      affiliateUrl: 'https://www.taptapsend.com',
-      trustScore: 'Très Élevé',
-    },
-    {
-      id: 'westernunion',
-      name: 'Western Union',
-      logoBg: 'bg-black border border-yellow-400',
-      logoText: 'WU',
-      baseRate: 10.76,
-      promoRate: 10.85,
-      fee: 2.90,
-      minFeeAmount: 500,
-      standardFee: 3.90,
-      speedDetail: 'Immédiat ou 1-2j',
-      deliveryMethods: ['BANK', 'CASH'],
-      badge: 'Réseau Agences',
-      badgeColor: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-      affiliateUrl: 'https://www.westernunion.com',
-      trustScore: 'Maximale',
-    },
-    {
-      id: 'wise',
-      name: 'Wise',
-      logoBg: 'bg-lime-500',
-      logoText: 'W',
-      baseRate: 10.8245,
-      promoRate: 10.8245,
-      fee: 4.25,
-      minFeeAmount: 0,
-      standardFee: 4.25,
-      speedDetail: 'Arrivée demain',
-      deliveryMethods: ['BANK'],
-      badge: 'Taux Réel Interbancaire',
-      badgeColor: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
-      affiliateUrl: 'https://wise.com',
-      trustScore: 'Excellente',
-    },
-    {
-      id: 'moneygram',
-      name: 'MoneyGram',
-      logoBg: 'bg-red-600',
-      logoText: 'MG',
-      baseRate: 10.74,
-      promoRate: 10.81,
-      fee: 1.99,
-      minFeeAmount: 0,
-      standardFee: 2.99,
-      speedDetail: 'En quelques minutes',
-      deliveryMethods: ['CASH', 'BANK'],
-      badge: 'Retrait Espèces',
-      badgeColor: 'bg-rose-500/20 text-rose-400 border-rose-500/30',
-      affiliateUrl: 'https://www.moneygram.com',
-      trustScore: 'Élevé',
-    }
-  ];
-
-  const handleRefresh = () => {
+  const fetchLiveRates = async () => {
     setIsRefreshing(true);
-    setTimeout(() => {
+    try {
+      const res = await fetch('/api/rates');
+      const data = await res.json();
+      if (data.success) {
+        setMarketRate(data.marketRate);
+        setProvidersData(data.providers);
+        setLastUpdated('En direct à ' + new Date(data.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      }
+    } catch (err) {
+      console.error("Erreur de chargement API:", err);
+      setLastUpdated("Mode indicatif");
+    } finally {
       setIsRefreshing(false);
-      setLastUpdated('Aujourd\'hui à ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-    }, 800);
+      setIsLoading(false);
+    }
   };
+
+  useEffect(() => {
+    fetchLiveRates();
+  }, []);
+
+  const marketChange = +0.42;
 
   const calculatedProviders = useMemo(() => {
     const parsedAmount = parseFloat(amount) || 0;
@@ -232,7 +144,7 @@ export default function App() {
       })
       .filter(provider => receiveMethod === 'ALL' || provider.deliveryMethods.includes(receiveMethod))
       .sort((a, b) => b.totalReceived - a.totalReceived);
-  }, [amount, isNewCustomer, receiveMethod]);
+  }, [amount, isNewCustomer, receiveMethod, providersData]);
 
   const bestOffer = calculatedProviders[0];
 
@@ -268,7 +180,7 @@ export default function App() {
               <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
             </button>
             <button 
-              onClick={handleRefresh}
+              onClick={fetchLiveRates}
               className={`p-2 rounded-xl bg-gray-900 border border-gray-800 text-gray-300 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`}
             >
               <Icons.RefreshCw />
@@ -282,7 +194,7 @@ export default function App() {
         <section className="bg-gradient-to-br from-gray-900 via-gray-900/90 to-slate-900 rounded-2xl p-4 border border-gray-800 shadow-xl relative overflow-hidden">
           <div className="flex items-center justify-between text-xs text-gray-400 mb-2">
             <span className="flex items-center space-x-1.5 font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping"></span>
               <span>Cours Moyen Officiel (Forex)</span>
             </span>
             <span className="text-[11px] text-gray-500">{lastUpdated}</span>
@@ -336,7 +248,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Promo nouveau client */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-gray-950/60 border border-gray-800/80">
             <div className="flex items-center space-x-2.5">
               <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400">
@@ -361,7 +272,6 @@ export default function App() {
             </button>
           </div>
 
-          {/* Filtres modes de réception */}
           <div>
             <span className="block text-[11px] font-medium text-gray-400 mb-2">Mode de réception</span>
             <div className="grid grid-cols-4 gap-1.5">
@@ -445,71 +355,78 @@ export default function App() {
             <span className="text-[11px] text-gray-400">Classé par MAD reçus</span>
           </div>
 
-          {calculatedProviders.map((provider, index) => (
-            <div
-              key={provider.id}
-              className={`bg-gray-900/90 rounded-2xl p-4 border ${
-                index === 0 ? 'border-emerald-500/40' : 'border-gray-800/80'
-              }`}
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className={`h-10 w-10 rounded-xl ${provider.logoBg} flex items-center justify-center text-white font-extrabold text-base`}>
-                    {provider.logoText}
-                  </div>
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <h3 className="font-bold text-white text-sm">{provider.name}</h3>
-                      {provider.badge && (
-                        <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold border ${provider.badgeColor}`}>
-                          {provider.badge}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-gray-400 mt-0.5">
-                      Taux: <span className="text-gray-200 font-semibold">{provider.activeRate.toFixed(4)}</span>
-                      {provider.actualFee === 0 ? (
-                        <span className="ml-2 text-emerald-400 font-bold">Frais 0€</span>
-                      ) : (
-                        <span className="ml-2 text-gray-400">Frais: {provider.actualFee.toFixed(2)}€</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span className="text-[10px] text-gray-400 uppercase block">Net Reçu</span>
-                  <span className="text-lg font-bold text-white">
-                    {provider.totalReceived.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}
-                  </span>
-                  <span className="text-xs text-gray-400 ml-1">MAD</span>
-                </div>
-              </div>
-
-              <div className="mt-3.5 pt-3 border-t border-gray-800/60 flex items-center justify-between text-xs">
-                <div className="flex items-center space-x-3 text-gray-400 text-[11px]">
-                  <span className="flex items-center space-x-1">
-                    <Icons.Clock />
-                    <span className="ml-1">{provider.speedDetail}</span>
-                  </span>
-                  <span className="flex items-center space-x-1">
-                    <Icons.ShieldCheck />
-                    <span className="ml-1">{provider.trustScore}</span>
-                  </span>
-                </div>
-
-                <a
-                  href={provider.affiliateUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center space-x-1 text-xs font-semibold text-emerald-400"
-                >
-                  <span>Voir</span>
-                  <Icons.ChevronRight />
-                </a>
-              </div>
+          {isLoading ? (
+            <div className="p-8 text-center text-gray-400 text-xs font-semibold">
+              <div className="animate-spin h-6 w-6 border-2 border-emerald-500 border-t-transparent rounded-full mx-auto mb-2"></div>
+              Récupération des taux en direct...
             </div>
-          ))}
+          ) : (
+            calculatedProviders.map((provider, index) => (
+              <div
+                key={provider.id}
+                className={`bg-gray-900/90 rounded-2xl p-4 border ${
+                  index === 0 ? 'border-emerald-500/40' : 'border-gray-800/80'
+                }`}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className={`h-10 w-10 rounded-xl ${provider.logoBg} flex items-center justify-center text-white font-extrabold text-base`}>
+                      {provider.logoText}
+                    </div>
+                    <div>
+                      <div className="flex items-center space-x-2">
+                        <h3 className="font-bold text-white text-sm">{provider.name}</h3>
+                        {provider.badge && (
+                          <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold border ${provider.badgeColor}`}>
+                            {provider.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-gray-400 mt-0.5">
+                        Taux: <span className="text-gray-200 font-semibold">{provider.activeRate.toFixed(4)}</span>
+                        {provider.actualFee === 0 ? (
+                          <span className="ml-2 text-emerald-400 font-bold">Frais 0€</span>
+                        ) : (
+                          <span className="ml-2 text-gray-400">Frais: {provider.actualFee.toFixed(2)}€</span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="text-[10px] text-gray-400 uppercase block">Net Reçu</span>
+                    <span className="text-lg font-bold text-white">
+                      {provider.totalReceived.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}
+                    </span>
+                    <span className="text-xs text-gray-400 ml-1">MAD</span>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 pt-3 border-t border-gray-800/60 flex items-center justify-between text-xs">
+                  <div className="flex items-center space-x-3 text-gray-400 text-[11px]">
+                    <span className="flex items-center space-x-1">
+                      <Icons.Clock />
+                      <span className="ml-1">{provider.speedDetail}</span>
+                    </span>
+                    <span className="flex items-center space-x-1">
+                      <Icons.ShieldCheck />
+                      <span className="ml-1">{provider.trustScore}</span>
+                    </span>
+                  </div>
+
+                  <a
+                    href={provider.affiliateUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center space-x-1 text-xs font-semibold text-emerald-400"
+                  >
+                    <span>Voir</span>
+                    <Icons.ChevronRight />
+                  </a>
+                </div>
+              </div>
+            ))
+          )}
         </section>
 
         {/* Graphique d'historique SVG */}
