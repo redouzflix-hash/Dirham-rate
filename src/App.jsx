@@ -62,12 +62,12 @@ const Icons = {
     </svg>
   ),
   Clock: () => (
-    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+    <svg className="h-3.5 w-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
       <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
     </svg>
   ),
   ShieldCheck: () => (
-    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+    <svg className="h-3.5 w-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
     </svg>
   ),
@@ -94,7 +94,7 @@ export default function App() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState('Chargement...');
 
-  const [marketRate, setMarketRate] = useState(10.8245);
+  const [marketRate, setMarketRate] = useState(10.95);
   const [providersData, setProvidersData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -310,14 +310,14 @@ export default function App() {
                 <Icons.Award />
                 <span className="ml-1">N°1 Meilleur Choix</span>
               </span>
-              <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-semibold">
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${bestOffer.badgeColor || 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'}`}>
                 {bestOffer.badge}
               </span>
             </div>
 
             <div className="flex items-center justify-between pt-1">
               <div className="flex items-center space-x-3">
-                <div className={`h-11 w-11 rounded-xl ${bestOffer.logoBg} flex items-center justify-center text-white font-black text-lg`}>
+                <div className={`h-11 w-11 rounded-xl ${bestOffer.logoBg} flex items-center justify-center text-white font-black text-lg shadow-md`}>
                   {bestOffer.logoText}
                 </div>
                 <div>
@@ -370,7 +370,7 @@ export default function App() {
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-center space-x-3">
-                    <div className={`h-10 w-10 rounded-xl ${provider.logoBg} flex items-center justify-center text-white font-extrabold text-base`}>
+                    <div className={`h-10 w-10 rounded-xl ${provider.logoBg} flex items-center justify-center text-white font-extrabold text-base shadow-sm`}>
                       {provider.logoText}
                     </div>
                     <div>
@@ -404,13 +404,13 @@ export default function App() {
 
                 <div className="mt-3.5 pt-3 border-t border-gray-800/60 flex items-center justify-between text-xs">
                   <div className="flex items-center space-x-3 text-gray-400 text-[11px]">
-                    <span className="flex items-center space-x-1">
+                    <span className="flex items-center space-x-1.5">
                       <Icons.Clock />
-                      <span className="ml-1">{provider.speedDetail}</span>
+                      <span>{provider.speedDetail}</span>
                     </span>
-                    <span className="flex items-center space-x-1">
+                    <span className="flex items-center space-x-1.5">
                       <Icons.ShieldCheck />
-                      <span className="ml-1">{provider.trustScore}</span>
+                      <span>{provider.trustScore}</span>
                     </span>
                   </div>
 
@@ -418,7 +418,7 @@ export default function App() {
                     href={provider.affiliateUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center space-x-1 text-xs font-semibold text-emerald-400"
+                    className="inline-flex items-center space-x-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300"
                   >
                     <span>Voir</span>
                     <Icons.ChevronRight />
