@@ -83,6 +83,34 @@ const Icons = {
   )
 };
 
+// Map des styles visuels par identifiant de prestataire
+const PROVIDER_STYLES = {
+  remitly: {
+    bg: 'bg-blue-600',
+    badge: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+  },
+  taptapsend: {
+    bg: 'bg-emerald-600',
+    badge: 'bg-teal-500/20 text-teal-400 border-teal-500/30'
+  },
+  sendwave: {
+    bg: 'bg-amber-500',
+    badge: 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+  },
+  wise: {
+    bg: 'bg-lime-500',
+    badge: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30'
+  },
+  westernunion: {
+    bg: 'bg-black border border-amber-400',
+    badge: 'bg-purple-500/20 text-purple-400 border-purple-500/30'
+  },
+  moneygram: {
+    bg: 'bg-red-600',
+    badge: 'bg-rose-500/20 text-rose-400 border-rose-500/30'
+  }
+};
+
 export default function App() {
   const [amount, setAmount] = useState(500);
   const [receiveMethod, setReceiveMethod] = useState('ALL');
@@ -135,8 +163,12 @@ export default function App() {
 
         const totalReceived = Math.max(0, parsedAmount * activeRate);
 
+        const style = PROVIDER_STYLES[provider.id] || { bg: 'bg-emerald-600', badge: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' };
+
         return {
           ...provider,
+          logoBg: style.bg,
+          badgeColor: style.badge,
           activeRate,
           actualFee,
           totalReceived
@@ -310,7 +342,7 @@ export default function App() {
                 <Icons.Award />
                 <span className="ml-1">N°1 Meilleur Choix</span>
               </span>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${bestOffer.badgeColor || 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'}`}>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${bestOffer.badgeColor}`}>
                 {bestOffer.badge}
               </span>
             </div>
