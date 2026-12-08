@@ -502,18 +502,19 @@ export default function App() {
                       Ouvrir l’estimateur Western Union <Icons.ExternalLink />
                     </a>
                     {provider.staleManualQuote && (
-                      <p className="text-[11px] text-amber-300">
-                        Un ancien devis existe pour {Number(provider.staleManualQuote.quotedAmount).toLocaleString('fr-FR')} €. Il n’est pas utilisé : le montant actuel est différent.
-                      </p>
+                      <div className="text-[11px] text-amber-300">
+                        <p>Un ancien devis existe pour {Number(provider.staleManualQuote.quotedAmount).toLocaleString('fr-FR')} €. Il n’est pas utilisé : le montant actuel est différent.</p>
+                        <button type="button" onClick={() => setManualQuote(null)} className="mt-1 underline text-gray-200">Supprimer l’ancien devis</button>
+                      </div>
                     )}
                     <form onSubmit={saveManualQuote} className="grid grid-cols-2 gap-2">
                       <label className="text-[10px] text-gray-400">
                         Taux (MAD pour 1 €)
-                        <input type="number" inputMode="decimal" step="0.0001" min="0.0001" required value={manualRate} onChange={(e) => setManualRate(e.target.value)} placeholder="Ex. 10,9500" className="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-sm text-white outline-none focus:border-amber-400" />
+                        <input type="number" inputMode="decimal" step="0.0001" min="0.0001" required value={manualRate} onChange={(e) => setManualRate(e.target.value)} placeholder="Ex. 10.9500" className="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-sm text-white outline-none focus:border-amber-400" />
                       </label>
                       <label className="text-[10px] text-gray-400">
                         Frais (€)
-                        <input type="number" inputMode="decimal" step="0.01" min="0" required value={manualFee} onChange={(e) => setManualFee(e.target.value)} placeholder="Ex. 1,99" className="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-sm text-white outline-none focus:border-amber-400" />
+                        <input type="number" inputMode="decimal" step="0.01" min="0" required value={manualFee} onChange={(e) => setManualFee(e.target.value)} placeholder="Ex. 1.99" className="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-sm text-white outline-none focus:border-amber-400" />
                       </label>
                       <label className="col-span-2 text-[10px] text-gray-400">
                         Montant reçu (MAD)
