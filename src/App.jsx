@@ -113,7 +113,7 @@ const PROVIDER_STYLES = {
 
 export default function App() {
   const [amount, setAmount] = useState(500);
-  const [receiveMethod, setReceiveMethod] = useState('ALL');
+  const [receiveMethod, setReceiveMethod] = useState('BANK');
     const [timeframe, setTimeframe] = useState('1M');
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [alertTarget, setAlertTarget] = useState(10.95);
@@ -145,10 +145,10 @@ export default function App() {
   };
 
   useEffect(() => {
-    fetchLiveRates();
+    const timer = setTimeout(() => fetchLiveRates(), 450);
+    return () => clearTimeout(timer);
   }, [amount]);
 
-  const marketChange = +0.42;
 
   const calculatedProviders = useMemo(() => {
     return providersData
@@ -227,7 +227,7 @@ export default function App() {
           <div className="flex items-center justify-between text-xs text-gray-400 mb-2">
             <span className="flex items-center space-x-1.5 font-medium">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-              <span>Cours Moyen Officiel (Forex)</span>
+              <span>Taux de référence EUR/MAD</span>
             </span>
             <span className="text-[11px] text-gray-500">{lastUpdated}</span>
           </div>
@@ -237,10 +237,7 @@ export default function App() {
               <span className="text-3xl font-extrabold tracking-tight text-white">{marketRate ? `1 € = ${marketRate.toFixed(4)}` : "Cours indisponible"}</span>
               <span className="text-xs font-semibold text-gray-400">MAD</span>
             </div>
-            <div className={`flex items-center space-x-1 px-2 py-1 rounded-lg text-xs font-bold ${marketChange >= 0 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}`}>
-              {marketChange >= 0 ? <Icons.TrendingUp /> : <Icons.TrendingDown />}
-              <span>{marketChange >= 0 ? `+${marketChange}%` : `${marketChange}%`}</span>
-            </div>
+
           </div>
         </section>
 
