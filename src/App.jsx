@@ -114,25 +114,24 @@ const PROVIDER_STYLES = {
 export default function App() {
   const [amount, setAmount] = useState(500);
   const [receiveMethod, setReceiveMethod] = useState('ALL');
-  const [isNewCustomer, setIsNewCustomer] = useState(false);
-  const [timeframe, setTimeframe] = useState('1M');
+    const [timeframe, setTimeframe] = useState('1M');
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [alertTarget, setAlertTarget] = useState(10.95);
   const [alertSuccess, setAlertSuccess] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState('Chargement...');
 
-  const [marketRate, setMarketRate] = useState(10.95);
+  const [marketRate, setMarketRate] = useState(null);
   const [providersData, setProvidersData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchLiveRates = async () => {
     setIsRefreshing(true);
     try {
-      const res = await fetch('/api/rates');
+      const res = await fetch('/api/rates?amount=' + encodeURIComponent(amount));
       const data = await res.json();
       if (data.success) {
-        setMarketRate(data.marketRate);
+        setMarketRate(data.marketRate ?? null);
         setProvidersData(data.providers);
         setLastUpdated('En direct à ' + new Date(data.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
       }
@@ -147,38 +146,39 @@ export default function App() {
 
   useEffect(() => {
     fetchLiveRates();
-  }, []);
+  }, [amount]);
 
   const marketChange = +0.42;
 
   const calculatedProviders = useMemo(() => {
-    const parsedAmount = parseFloat(amount) || 0;
-
     return providersData
       .map(provider => {
-        const activeRate = isNewCustomer ? provider.promoRate : provider.baseRate;
-        const actualFee = (parsedAmount >= provider.minFeeAmount && provider.fee === 0) 
-          ? 0 
-          : (isNewCustomer ? 0 : provider.standardFee);
-
-        const totalReceived = Math.max(0, parsedAmount * activeRate);
-
-        const style = PROVIDER_STYLES[provider.id] || { bg: 'bg-emerald-600', badge: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' };
-
+        const style = PROVIDER_STYLES[provider.id] || {
+          bg: 'bg-emerald-600',
+          badge: 'bg-gray-500/20 text-gray-300 border-gray-500/30'
+        };
+        if (provider.status !== 'live') {
+          return { ...provider, logoBg: style.bg, badgeColor: style.badge, unavailable: true };
+        }
         return {
           ...provider,
           logoBg: style.bg,
           badgeColor: style.badge,
-          activeRate,
-          actualFee,
-          totalReceived
+          activeRate: provider.exchangeRate,
+          actualFee: provider.transferFee,
+          totalReceived: provider.receiveAmount,
+          totalCost: provider.totalCost
         };
       })
-      .filter(provider => receiveMethod === 'ALL' || provider.deliveryMethods.includes(receiveMethod))
-      .sort((a, b) => b.totalReceived - a.totalReceived);
-  }, [amount, isNewCustomer, receiveMethod, providersData]);
+      .filter(provider => receiveMethod === 'ALL' || provider.deliveryMethods?.includes(receiveMethod))
+      .sort((a, b) => {
+        if (a.status !== 'live' && b.status === 'live') return 1;
+        if (a.status === 'live' && b.status !== 'live') return -1;
+        return (b.totalReceived || 0) - (a.totalReceived || 0);
+      });
+  }, [receiveMethod, providersData]);
 
-  const bestOffer = calculatedProviders[0];
+  const bestOffer = calculatedProviders.find(provider => provider.status === 'live');
 
   const handleSaveAlert = (e) => {
     e.preventDefault();
@@ -234,7 +234,7 @@ export default function App() {
 
           <div className="flex items-baseline justify-between">
             <div className="flex items-baseline space-x-2">
-              <span className="text-3xl font-extrabold tracking-tight text-white">1 € = {marketRate.toFixed(4)}</span>
+              <span className="text-3xl font-extrabold tracking-tight text-white">{marketRate ? `1 € = ${marketRate.toFixed(4)}` : "Cours indisponible"}</span>
               <span className="text-xs font-semibold text-gray-400">MAD</span>
             </div>
             <div className={`flex items-center space-x-1 px-2 py-1 rounded-lg text-xs font-bold ${marketChange >= 0 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}`}>
@@ -278,30 +278,6 @@ export default function App() {
                 ))}
               </div>
             </div>
-          </div>
-
-          <div className="flex items-center justify-between p-3 rounded-xl bg-gray-950/60 border border-gray-800/80">
-            <div className="flex items-center space-x-2.5">
-              <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400">
-                <Icons.Sparkles />
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-gray-200">Offres 1er Transfert</p>
-                <p className="text-[10px] text-gray-400">Taux boostés & 0€ frais</p>
-              </div>
-            </div>
-            <button
-              onClick={() => setIsNewCustomer(!isNewCustomer)}
-              className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                isNewCustomer ? 'bg-emerald-500' : 'bg-gray-800'
-              }`}
-            >
-              <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white transition ${
-                  isNewCustomer ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
           </div>
 
           <div>
@@ -372,7 +348,7 @@ export default function App() {
               rel="noopener noreferrer"
               className="mt-3.5 w-full py-2.5 px-4 bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold rounded-xl text-xs flex items-center justify-center space-x-2"
             >
-              <span>Envoyer avec {bestOffer.name}</span>
+              <span>Voir le devis {bestOffer.name}</span>
               <Icons.ExternalLink />
             </a>
           </div>
@@ -414,23 +390,27 @@ export default function App() {
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-gray-400 mt-0.5">
-                        Taux: <span className="text-gray-200 font-semibold">{provider.activeRate.toFixed(4)}</span>
-                        {provider.actualFee === 0 ? (
-                          <span className="ml-2 text-emerald-400 font-bold">Frais 0€</span>
-                        ) : (
+                      {provider.status === 'live' ? (
+                        <p className="text-[11px] text-gray-400 mt-0.5">
+                          Taux: <span className="text-gray-200 font-semibold">{provider.activeRate.toFixed(4)}</span>
                           <span className="ml-2 text-gray-400">Frais: {provider.actualFee.toFixed(2)}€</span>
-                        )}
-                      </p>
+                        </p>
+                      ) : (
+                        <p className="text-[11px] text-amber-300 mt-0.5">{provider.reason || 'Devis réel indisponible'}</p>
+                      )}
                     </div>
                   </div>
 
                   <div className="text-right">
                     <span className="text-[10px] text-gray-400 uppercase block">Net Reçu</span>
-                    <span className="text-lg font-bold text-white">
-                      {provider.totalReceived.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}
-                    </span>
-                    <span className="text-xs text-gray-400 ml-1">MAD</span>
+                    {provider.status === 'live' ? (
+                      <>
+                        <span className="text-lg font-bold text-white">
+                          {provider.totalReceived.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}
+                        </span>
+                        <span className="text-xs text-gray-400 ml-1">MAD</span>
+                      </>
+                    ) : <span className="text-xs text-amber-300">Devis non disponible</span>}
                   </div>
                 </div>
 
@@ -438,11 +418,11 @@ export default function App() {
                   <div className="flex items-center space-x-3 text-gray-400 text-[11px]">
                     <span className="flex items-center space-x-1.5">
                       <Icons.Clock />
-                      <span>{provider.speedDetail}</span>
+                      <span>{provider.status === "live" ? "Devis vérifié" : "Source à intégrer"}</span>
                     </span>
                     <span className="flex items-center space-x-1.5">
                       <Icons.ShieldCheck />
-                      <span>{provider.trustScore}</span>
+                      <span>{provider.status === "live" ? "Source opérateur" : "Non vérifié"}</span>
                     </span>
                   </div>
 
