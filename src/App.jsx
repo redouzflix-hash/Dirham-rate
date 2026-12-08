@@ -249,7 +249,7 @@ export default function App() {
         if (aAvailable && !bAvailable) return -1;
         return (b.totalReceived || 0) - (a.totalReceived || 0);
       });
-  }, [receiveMethod, providersData]);
+  }, [receiveMethod, providersData, manualQuote, amount]);
 
   const bestOffer = calculatedProviders.find(provider => provider.status === 'live' || provider.status === 'manual_quote');
 
