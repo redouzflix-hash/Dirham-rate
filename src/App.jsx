@@ -124,6 +124,35 @@ export default function App() {
   const [marketRate, setMarketRate] = useState(null);
   const [providersData, setProvidersData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [wuRefreshState, setWuRefreshState] = useState('idle');
+  const [wuRefreshMessage, setWuRefreshMessage] = useState('');
+
+  const refreshWesternUnion = async () => {
+    if (wuRefreshState === 'loading') return;
+    setWuRefreshState('loading');
+    setWuRefreshMessage('');
+    try {
+      const response = await fetch('/api/westernunion/refresh?amount=' + encodeURIComponent(amount), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const result = await response.json();
+      if (result.success && result.quote) {
+        setProvidersData((current) => current.map((provider) =>
+          provider.id === 'westernunion' ? { ...provider, ...result.quote } : provider
+        ));
+        setWuRefreshState('success');
+        setWuRefreshMessage('Devis Western Union actualisé.');
+      } else {
+        setWuRefreshState('unavailable');
+        setWuRefreshMessage(result.message || "Actualisation automatique indisponible. Le dernier taux connu est conservé.");
+      }
+    } catch (error) {
+      console.error('Erreur actualisation Western Union:', error);
+      setWuRefreshState('unavailable');
+      setWuRefreshMessage("Impossible de contacter le service d'actualisation. Le dernier taux connu est conservé.");
+    }
+  };
 
   const fetchLiveRates = async () => {
     setIsRefreshing(true);
@@ -417,14 +446,32 @@ export default function App() {
                 </div>
 
                 {provider.id === 'westernunion' && (
-                  <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 space-y-2">
-                    <p className="text-xs font-bold text-white">Taux relevé sur l’estimateur Western Union</p>
-                    <p className="text-[11px] leading-relaxed text-gray-300">
-                      1 € = 11,2809 MAD · capture du 8 décembre 2026. Pour {Number(amount).toLocaleString('fr-FR')} €, estimation au taux affiché : {(Number(amount) * 11.2809).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} MAD.
-                    </p>
-                    <p className="text-[10px] text-gray-500">Frais non visibles sur la capture. Ce taux est un relevé ponctuel, pas une mise à jour automatique.</p>
+                  <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 space-y-3">
+                    <div>
+                      <p className="text-xs font-bold text-white">Western Union · France vers Maroc</p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-gray-300">
+                        {provider.status === 'snapshot'
+                          ? `Dernier taux relevé : 1 € = ${provider.activeRate.toFixed(4)} MAD. Pour ${Number(amount).toLocaleString('fr-FR')} €, estimation au taux affiché : ${(Number(amount) * provider.activeRate).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} MAD.`
+                          : 'Aucun devis Western Union actualisé disponible.'}
+                      </p>
+                      <p className="mt-1 text-[10px] text-gray-500">Paiement par virement bancaire · réception sur compte bancaire. Les frais ne sont pas inclus lorsqu’ils ne sont pas fournis par la source.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={refreshWesternUnion}
+                      disabled={wuRefreshState === 'loading'}
+                      className="w-full rounded-lg bg-amber-400 px-3 py-2.5 text-center text-xs font-bold text-gray-950 flex items-center justify-center gap-2 disabled:opacity-60"
+                    >
+                      <span className={wuRefreshState === 'loading' ? 'animate-spin' : ''}><Icons.RefreshCw /></span>
+                      {wuRefreshState === 'loading' ? 'Vérification en cours…' : 'Actualiser le taux Western Union'}
+                    </button>
+                    {wuRefreshMessage && (
+                      <p role="status" className={`text-[11px] leading-relaxed ${wuRefreshState === 'success' ? 'text-emerald-300' : 'text-amber-200'}`}>
+                        {wuRefreshMessage}
+                      </p>
+                    )}
                     <a href={provider.affiliateUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
-                      Vérifier sur Western Union <Icons.ExternalLink />
+                      Ouvrir l’estimateur officiel <Icons.ExternalLink />
                     </a>
                   </div>
                 )}
