@@ -133,7 +133,7 @@ export default function App() {
       if (data.success) {
         setMarketRate(data.marketRate ?? null);
         setProvidersData(data.providers);
-        setLastUpdated('En direct à ' + new Date(data.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        setLastUpdated('Actualisé à ' + new Date(data.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
       }
     } catch (err) {
       console.error("Erreur de chargement API:", err);
@@ -415,7 +415,7 @@ export default function App() {
                   <div className="flex items-center space-x-3 text-gray-400 text-[11px]">
                     <span className="flex items-center space-x-1.5">
                       <Icons.Clock />
-                      <span>{provider.status === "live" ? "Devis vérifié" : "Source à intégrer"}</span>
+                      <span>{provider.status === "live" ? "Devis vérifié" : provider.status === "manual_quote_required" ? "Devis à consulter" : "Source à intégrer"}</span>
                     </span>
                     <span className="flex items-center space-x-1.5">
                       <Icons.ShieldCheck />
