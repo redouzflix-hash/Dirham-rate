@@ -123,49 +123,7 @@ export default function App() {
 
   const [marketRate, setMarketRate] = useState(null);
   const [providersData, setProvidersData] = useState([]);
-  const [manualQuote, setManualQuote] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('dirham-rate-westernunion-quote') || 'null');
-    } catch {
-      return null;
-    }
-  });
-  const [manualRate, setManualRate] = useState('');
-  const [manualFee, setManualFee] = useState('');
-  const [manualReceived, setManualReceived] = useState('');
-  const [manualQuoteError, setManualQuoteError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (manualQuote) {
-      localStorage.setItem('dirham-rate-westernunion-quote', JSON.stringify(manualQuote));
-    } else {
-      localStorage.removeItem('dirham-rate-westernunion-quote');
-    }
-  }, [manualQuote]);
-
-  const saveManualQuote = (event) => {
-    event.preventDefault();
-    const rate = Number(manualRate);
-    const fee = Number(manualFee);
-    const received = Number(manualReceived);
-    if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(fee) || fee < 0 ||
-        !Number.isFinite(received) || received <= 0 || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
-      setManualQuoteError('Vérifie le taux, les frais et le montant reçu.');
-      return;
-    }
-    setManualQuote({
-      quotedAmount: Number(amount),
-      exchangeRate: rate,
-      transferFee: fee,
-      receiveAmount: received,
-      totalCost: Number(amount) + fee,
-      capturedAt: new Date().toISOString(),
-      paymentMethod: 'BANK',
-      deliveryMethod: 'BANK',
-    });
-    setManualQuoteError('');
-  };
 
   const fetchLiveRates = async () => {
     setIsRefreshing(true);
@@ -199,34 +157,8 @@ export default function App() {
           bg: 'bg-emerald-600',
           badge: 'bg-gray-500/20 text-gray-300 border-gray-500/30'
         };
-        if (provider.id === 'westernunion' && manualQuote) {
-          if (Number(manualQuote.quotedAmount) === Number(amount)) {
-            return {
-              ...provider,
-              ...{
-                status: 'manual_quote',
-                exchangeRate: manualQuote.exchangeRate,
-                transferFee: manualQuote.transferFee,
-                receiveAmount: manualQuote.receiveAmount,
-                totalCost: manualQuote.totalCost,
-                quoteCapturedAt: manualQuote.capturedAt,
-                quoteOrigin: 'manual_public_estimator'
-              },
-              logoBg: style.bg,
-              badgeColor: style.badge,
-              activeRate: manualQuote.exchangeRate,
-              actualFee: manualQuote.transferFee,
-              totalReceived: manualQuote.receiveAmount,
-              totalCost: manualQuote.totalCost
-            };
-          }
-          return {
-            ...provider,
-            logoBg: style.bg,
-            badgeColor: style.badge,
-            unavailable: true,
-            staleManualQuote: manualQuote
-          };
+        if (provider.status === 'snapshot') {
+          return { ...provider, logoBg: style.bg, badgeColor: style.badge, activeRate: provider.exchangeRate, actualFee: null, totalReceived: provider.receiveAmount, totalCost: null };
         }
         if (provider.status !== 'live') {
           return { ...provider, logoBg: style.bg, badgeColor: style.badge, unavailable: true };
@@ -249,9 +181,9 @@ export default function App() {
         if (aAvailable && !bAvailable) return -1;
         return (b.totalReceived || 0) - (a.totalReceived || 0);
       });
-  }, [receiveMethod, providersData, manualQuote, amount]);
+  }, [receiveMethod, providersData, amount]);
 
-  const bestOffer = calculatedProviders.find(provider => provider.status === 'live' || provider.status === 'manual_quote');
+  const bestOffer = calculatedProviders.find(provider => provider.status === 'live' || provider.status === 'snapshot');
 
   const handleSaveAlert = (e) => {
     e.preventDefault();
@@ -460,10 +392,10 @@ export default function App() {
                           </span>
                         )}
                       </div>
-                              {(provider.status === 'live' || provider.status === 'manual_quote') ? (
+                              {(provider.status === 'live' || provider.status === 'snapshot') ? (
                         <p className="text-[11px] text-gray-400 mt-0.5">
                           Taux: <span className="text-gray-200 font-semibold">{provider.activeRate.toFixed(4)}</span>
-                          <span className="ml-2 text-gray-400">Frais: {provider.actualFee.toFixed(2)}€</span>
+                          <span className="ml-2 text-gray-400">Frais: {provider.actualFee == null ? 'Non communiqué' : `${provider.actualFee.toFixed(2)}€`}</span>
                         </p>
                       ) : (
                         <p className="text-[11px] text-amber-300 mt-0.5">{provider.reason || 'Devis réel indisponible'}</p>
@@ -485,55 +417,15 @@ export default function App() {
                 </div>
 
                 {provider.id === 'westernunion' && (
-                  <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 space-y-3">
-                    <div>
-                      <p className="text-xs font-bold text-white">Devis public Western Union</p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-gray-400">
-                        Ouvre l’estimateur, sélectionne Maroc, paiement par virement bancaire et réception sur compte bancaire.
-                        Recopie ensuite le taux, les frais et le montant reçu.
-                      </p>
-                    </div>
-                    <a
-                      href={provider.affiliateUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full rounded-lg bg-amber-400 px-3 py-2.5 text-center text-xs font-bold text-gray-950 flex items-center justify-center gap-2"
-                    >
-                      Ouvrir l’estimateur Western Union <Icons.ExternalLink />
+                  <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 space-y-2">
+                    <p className="text-xs font-bold text-white">Taux relevé sur l’estimateur Western Union</p>
+                    <p className="text-[11px] leading-relaxed text-gray-300">
+                      1 € = 11,2809 MAD · capture du 8 décembre 2026. Pour {Number(amount).toLocaleString('fr-FR')} €, estimation au taux affiché : {(Number(amount) * 11.2809).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} MAD.
+                    </p>
+                    <p className="text-[10px] text-gray-500">Frais non visibles sur la capture. Ce taux est un relevé ponctuel, pas une mise à jour automatique.</p>
+                    <a href={provider.affiliateUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
+                      Vérifier sur Western Union <Icons.ExternalLink />
                     </a>
-                    {provider.staleManualQuote && (
-                      <div className="text-[11px] text-amber-300">
-                        <p>Un ancien devis existe pour {Number(provider.staleManualQuote.quotedAmount).toLocaleString('fr-FR')} €. Il n’est pas utilisé : le montant actuel est différent.</p>
-                        <button type="button" onClick={() => setManualQuote(null)} className="mt-1 underline text-gray-200">Supprimer l’ancien devis</button>
-                      </div>
-                    )}
-                    <form onSubmit={saveManualQuote} className="grid grid-cols-2 gap-2">
-                      <label className="text-[10px] text-gray-400">
-                        Taux (MAD pour 1 €)
-                        <input type="number" inputMode="decimal" step="0.0001" min="0.0001" required value={manualRate} onChange={(e) => setManualRate(e.target.value)} placeholder="Ex. 10.9500" className="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-sm text-white outline-none focus:border-amber-400" />
-                      </label>
-                      <label className="text-[10px] text-gray-400">
-                        Frais (€)
-                        <input type="number" inputMode="decimal" step="0.01" min="0" required value={manualFee} onChange={(e) => setManualFee(e.target.value)} placeholder="Ex. 1.99" className="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-sm text-white outline-none focus:border-amber-400" />
-                      </label>
-                      <label className="col-span-2 text-[10px] text-gray-400">
-                        Montant reçu (MAD)
-                        <input type="number" inputMode="decimal" step="0.01" min="0.01" required value={manualReceived} onChange={(e) => setManualReceived(e.target.value)} placeholder="Montant affiché par Western Union" className="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-sm text-white outline-none focus:border-amber-400" />
-                      </label>
-                      {manualQuoteError && <p className="col-span-2 text-[11px] text-rose-400">{manualQuoteError}</p>}
-                      <button type="submit" className="col-span-2 rounded-lg bg-emerald-500 px-3 py-2.5 text-xs font-bold text-gray-950 hover:bg-emerald-400">
-                        Enregistrer ce devis pour {Number(amount).toLocaleString('fr-FR')} €
-                      </button>
-                    </form>
-                    {provider.status === 'manual_quote' && (
-                      <div className="rounded-lg bg-emerald-500/10 p-2 text-[11px] text-emerald-300 space-y-1">
-                        <p className="font-bold">Devis public saisi manuellement · {new Date(provider.quoteCapturedAt).toLocaleString('fr-FR')}</p>
-                        <p>Total débité estimé : {(Number(amount) + provider.actualFee).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € (envoi + frais).</p>
-                        <p>Ce devis est utilisé dans le classement, mais n’a pas été vérifié automatiquement.</p>
-                        <button type="button" onClick={() => setManualQuote(null)} className="pt-1 font-semibold underline text-gray-200">Supprimer ce devis</button>
-                      </div>
-                    )}
-                    <p className="text-[10px] text-gray-500">Le devis est un instantané à l’heure de saisie. Vérifie toujours le total sur Western Union avant de confirmer le transfert.</p>
                   </div>
                 )}
                 <div className="mt-3.5 pt-3 border-t border-gray-800/60 flex items-center justify-between text-xs">
