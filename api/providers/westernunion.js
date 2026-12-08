@@ -1,19 +1,17 @@
 /**
  * Western Union France -> Maroc
- * Paiement par carte bancaire, réception sur compte bancaire.
- *
- * Le formulaire officiel permet d'obtenir gratuitement une estimation
- * sans obligation de transfert. L'import automatique reste désactivé :
- * il nécessite un accès partenaire ou une autorisation explicite.
- * Ne jamais simuler un taux ou des frais.
+ * Taux relevé par l'utilisateur sur l'estimateur officiel le 8 décembre 2026.
+ * Il s'agit d'un instantané, pas d'une récupération automatique.
  */
 const WESTERN_UNION_QUOTE_URL =
   'https://www.westernunion.com/fr/fr/web/send-money/start?ReceiveCountry=MA';
 
-export async function getQuote({ amount = 500 } = {}) {
+export async function getQuote() {
   return {
-    status: 'manual_quote_required',
-    reason: `Devis public à consulter : saisissez ${amount} € pour le Maroc, puis sélectionnez le paiement par carte et la réception sur compte bancaire. Relevez le taux, les frais et le montant reçu affichés par Western Union. L'import automatique nécessite un accès partenaire ou une autorisation explicite.`,
+    status: 'snapshot',
+    exchangeRate: 11.2809,
+    updatedAt: '2026-12-08T14:00:00+01:00',
+    source: 'Capture fournie par l’utilisateur depuis westernunion.com',
     quoteUrl: WESTERN_UNION_QUOTE_URL,
   };
 }
