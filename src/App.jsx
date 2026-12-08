@@ -175,8 +175,8 @@ export default function App() {
       })
       .filter(provider => receiveMethod === 'ALL' || provider.deliveryMethods?.includes(receiveMethod))
       .sort((a, b) => {
-        const aAvailable = a.status === 'live' || a.status === 'manual_quote';
-        const bAvailable = b.status === 'live' || b.status === 'manual_quote';
+        const aAvailable = a.status === 'live' || a.status === 'snapshot';
+        const bAvailable = b.status === 'live' || b.status === 'snapshot';
         if (!aAvailable && bAvailable) return 1;
         if (aAvailable && !bAvailable) return -1;
         return (b.totalReceived || 0) - (a.totalReceived || 0);
@@ -432,11 +432,11 @@ export default function App() {
                   <div className="flex items-center space-x-3 text-gray-400 text-[11px]">
                     <span className="flex items-center space-x-1.5">
                       <Icons.Clock />
-                      <span>{provider.status === "live" ? "Devis vérifié" : provider.status === "manual_quote" ? "Saisie manuelle" : provider.status === "manual_quote_required" ? "Devis à consulter" : "Source à intégrer"}</span>
+                      <span>{provider.status === "live" ? "Devis vérifié" : provider.status === "snapshot" ? "Taux relevé le 08/12/2026" : provider.status === "manual_quote_required" ? "Devis à consulter" : "Source à intégrer"}</span>
                     </span>
                     <span className="flex items-center space-x-1.5">
                       <Icons.ShieldCheck />
-                      <span>{provider.status === "live" ? "Source opérateur" : provider.status === "manual_quote" ? "Estimateur public" : "Non vérifié"}</span>
+                      <span>{provider.status === "live" ? "Source opérateur" : provider.status === "snapshot" ? "Capture Western Union" : "Non vérifié"}</span>
                     </span>
                   </div>
 
