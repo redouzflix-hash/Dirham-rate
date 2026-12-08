@@ -17,8 +17,9 @@ export function normalizeQuote(provider, quote, amount) {
     };
   }
 
-  if (quote.paymentMethod !== 'CARD' || quote.deliveryMethod !== 'BANK') {
-    throw new Error(`Le devis de ${provider.id} ne correspond pas au paiement carte et au versement bancaire demandés.`);
+  const expectedPaymentMethod = provider.requiredPaymentMethod || 'CARD';
+  if (quote.paymentMethod !== expectedPaymentMethod || quote.deliveryMethod !== 'BANK') {
+    throw new Error(`Le devis de ${provider.id} ne correspond pas au mode de paiement (${expectedPaymentMethod}) et au versement bancaire demandés.`);
   }
 
   const exchangeRate = Number(quote.exchangeRate);
