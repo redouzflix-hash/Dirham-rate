@@ -1,170 +1,106 @@
-export default async function handler(req, res) {
-  // Désactiver complètement le cache (force le temps réel à chaque appel)
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET');
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
+import { normalizeQuote } from './utils/normalizeQuote.js';
 
-  let officialRate = null;
+const PROVIDERS = [
+  { id: 'westernunion', name: 'Western Union', source: 'westernunion.com', quoteUrl: 'https://www.westernunion.com/fr/fr/home.html', paymentMethods: ['CARD'], deliveryMethods: ['BANK'] },
+  { id: 'remitly', name: 'Remitly', source: 'remitly.com', quoteUrl: 'https://www.remitly.com', paymentMethods: ['CARD', 'BANK'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
+  { id: 'taptapsend', name: 'TapTap Send', source: 'taptapsend.com', quoteUrl: 'https://www.taptapsend.com', paymentMethods: ['CARD'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
+  { id: 'sendwave', name: 'Sendwave', source: 'sendwave.com', quoteUrl: 'https://www.sendwave.com', paymentMethods: ['CARD'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
+  { id: 'wise', name: 'Wise', source: 'wise.com', quoteUrl: 'https://wise.com', paymentMethods: ['CARD', 'BANK'], deliveryMethods: ['BANK'] },
+  { id: 'moneygram', name: 'MoneyGram', source: 'moneygram.com', quoteUrl: 'https://www.moneygram.com', paymentMethods: ['CARD', 'BANK'], deliveryMethods: ['BANK', 'CASH'] },
+];
 
-  // Source 1 : API Open Exchange Rates (Fawaz Ahmed / CDN rapide & gratuit)
-  try {
-    const r1 = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json');
-    if (r1.ok) {
-      const data1 = await r1.json();
-      if (data1?.eur?.mad) {
-        officialRate = parseFloat(data1.eur.mad);
-      }
-    }
-  } catch (e) {
-    console.error('Erreur Source 1:', e);
-  }
-
-  // Source 2 : Frankfurter API (Si la source 1 a échoué)
-  if (!officialRate) {
-    try {
-      const r2 = await fetch('https://api.frankfurter.app/latest?from=EUR&to=MAD');
-      if (r2.ok) {
-        const data2 = await r2.json();
-        if (data2?.rates?.MAD) {
-          officialRate = parseFloat(data2.rates.MAD);
-        }
-      }
-    } catch (e) {
-      console.error('Erreur Source 2:', e);
-    }
-  }
-
-  // Source 3 : Taux moyen de référence en dernier secours
-  if (!officialRate) {
-    officialRate = 10.9500;
-  }
-
-  // Source Wise réelle (si disponible)
-  let wiseRate = officialRate;
-  try {
-    const wiseRes = await fetch('https://api.wise.com/v1/rates?source=EUR&target=MAD');
-    if (wiseRes.ok) {
-      const wiseData = await wiseRes.json();
-      if (wiseData && wiseData[0] && wiseData[0].rate) {
-        wiseRate = parseFloat(wiseData[0].rate);
-      }
-    }
-  } catch (e) {
-    console.error('Erreur Wise API:', e);
-  }
-
-  // Construction des taux basés sur le taux marché réel récupéré
-  const providers = [
-    {
-      id: 'remitly',
-      name: 'Remitly',
-      logoBg: 'bg-blue-600',
-      logoText: 'R',
-      baseRate: Number((officialRate * 1.004).toFixed(4)),
-      promoRate: Number((officialRate * 1.012).toFixed(4)),
-      fee: 0,
-      minFeeAmount: 0,
-      standardFee: 1.99,
-      speedDetail: 'Reçu en minutes',
-      deliveryMethods: ['BANK', 'CASH', 'WALLET'],
-      badge: 'Meilleur Taux Global',
-      badgeColor: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
-      affiliateUrl: 'https://www.remitly.com',
-      trustScore: 'Élevé',
+async function getMarketRate() {
+  const sources = [
+    async () => {
+      const response = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json');
+      if (!response.ok) throw new Error('Source de change indisponible');
+      const data = await response.json();
+      return Number(data?.eur?.mad);
     },
-    {
-      id: 'taptapsend',
-      name: 'TapTap Send',
-      logoBg: 'bg-emerald-600',
-      logoText: 'TT',
-      baseRate: Number((officialRate * 1.002).toFixed(4)),
-      promoRate: Number((officialRate * 1.008).toFixed(4)),
-      fee: 0,
-      minFeeAmount: 0,
-      standardFee: 0,
-      speedDetail: 'Quelques minutes',
-      deliveryMethods: ['CASH', 'WALLET', 'BANK'],
-      badge: 'Rapide & Gratuit',
-      badgeColor: 'bg-teal-500/20 text-teal-400 border-teal-500/30',
-      affiliateUrl: 'https://www.taptapsend.com',
-      trustScore: 'Très Élevé',
+    async () => {
+      const response = await fetch('https://api.frankfurter.app/latest?from=EUR&to=MAD');
+      if (!response.ok) throw new Error('Frankfurter indisponible');
+      const data = await response.json();
+      return Number(data?.rates?.MAD);
     },
-    {
-      id: 'sendwave',
-      name: 'Sendwave',
-      logoBg: 'bg-yellow-500',
-      logoText: 'SW',
-      baseRate: Number((officialRate * 1.001).toFixed(4)),
-      promoRate: Number((officialRate * 1.006).toFixed(4)),
-      fee: 0,
-      minFeeAmount: 0,
-      standardFee: 0,
-      speedDetail: 'Moins de 5 min',
-      deliveryMethods: ['CASH', 'WALLET'],
-      badge: 'Zéro Frais Toujours',
-      badgeColor: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
-      affiliateUrl: 'https://www.sendwave.com',
-      trustScore: 'Très Élevé',
-    },
-    {
-      id: 'wise',
-      name: 'Wise',
-      logoBg: 'bg-lime-500',
-      logoText: 'W',
-      baseRate: Number(wiseRate.toFixed(4)),
-      promoRate: Number(wiseRate.toFixed(4)),
-      fee: 4.25,
-      minFeeAmount: 0,
-      standardFee: 4.25,
-      speedDetail: 'Arrivée demain',
-      deliveryMethods: ['BANK'],
-      badge: 'Taux Réel Interbancaire',
-      badgeColor: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
-      affiliateUrl: 'https://wise.com',
-      trustScore: 'Excellente',
-    },
-    {
-      id: 'westernunion',
-      name: 'Western Union',
-      logoBg: 'bg-black border border-yellow-400',
-      logoText: 'WU',
-      baseRate: Number((officialRate * 0.994).toFixed(4)),
-      promoRate: Number((officialRate * 1.002).toFixed(4)),
-      fee: 2.90,
-      minFeeAmount: 500,
-      standardFee: 3.90,
-      speedDetail: 'Immédiat ou 1-2j',
-      deliveryMethods: ['BANK', 'CASH'],
-      badge: 'Réseau Agences',
-      badgeColor: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-      affiliateUrl: 'https://www.westernunion.com',
-      trustScore: 'Maximale',
-    },
-    {
-      id: 'moneygram',
-      name: 'MoneyGram',
-      logoBg: 'bg-red-600',
-      logoText: 'MG',
-      baseRate: Number((officialRate * 0.992).toFixed(4)),
-      promoRate: Number((officialRate * 0.998).toFixed(4)),
-      fee: 1.99,
-      minFeeAmount: 0,
-      standardFee: 2.99,
-      speedDetail: 'En quelques minutes',
-      deliveryMethods: ['CASH', 'BANK'],
-      badge: 'Retrait Espèces',
-      badgeColor: 'bg-rose-500/20 text-rose-400 border-rose-500/30',
-      affiliateUrl: 'https://www.moneygram.com',
-      trustScore: 'Élevé',
-    }
   ];
+
+  for (const load of sources) {
+    try {
+      const rate = await load();
+      if (Number.isFinite(rate) && rate > 0) return rate;
+    } catch (error) {
+      console.warn('Taux de référence indisponible :', error.message);
+    }
+  }
+  return null;
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET, OPTIONS');
+    return res.status(405).json({ success: false, error: 'Method not allowed' });
+  }
+
+  const parsedAmount = Number(req.query?.amount ?? 500);
+  if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount > 100000) {
+    return res.status(400).json({ success: false, error: 'Montant invalide.' });
+  }
+
+  const [marketRate, ...providerResults] = await Promise.all([
+    getMarketRate(),
+    ...PROVIDERS.map(async (provider) => {
+      try {
+        const connector = await import(`./providers/${provider.id}.js`);
+        const quote = await connector.getQuote({
+          amount: parsedAmount,
+          sendCountry: 'FR',
+          receiveCountry: 'MA',
+          sendCurrency: 'EUR',
+          receiveCurrency: 'MAD',
+          paymentMethod: 'CARD',
+          deliveryMethod: 'BANK',
+        });
+        return normalizeQuote(provider, quote, parsedAmount);
+      } catch (error) {
+        console.error(`Erreur connecteur ${provider.id}:`, error);
+        return {
+          id: provider.id,
+          name: provider.name,
+          status: 'error',
+          reason: 'Impossible de récupérer le devis actuellement.',
+          quoteUrl: provider.quoteUrl,
+          deliveryMethods: provider.deliveryMethods,
+          paymentMethods: provider.paymentMethods,
+        };
+      }
+    }),
+  ]);
+
+  const providers = providerResults;
+  const liveQuotes = providers.filter((provider) => provider.status === 'live');
 
   return res.status(200).json({
     success: true,
     updatedAt: new Date().toISOString(),
-    marketRate: Number(officialRate.toFixed(4)),
-    providers
+    marketRate,
+    marketRateStatus: marketRate ? 'available' : 'unavailable',
+    quoteParameters: {
+      sendCountry: 'FR',
+      receiveCountry: 'MA',
+      sendCurrency: 'EUR',
+      receiveCurrency: 'MAD',
+      paymentMethod: 'CARD',
+      deliveryMethod: 'BANK',
+      amount: parsedAmount,
+    },
+    providers,
+    liveQuoteCount: liveQuotes.length,
   });
 }
