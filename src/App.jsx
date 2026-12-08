@@ -161,7 +161,7 @@ export default function App() {
       receiveAmount: received,
       totalCost: Number(amount) + fee,
       capturedAt: new Date().toISOString(),
-      paymentMethod: 'CARD',
+      paymentMethod: 'BANK',
       deliveryMethod: 'BANK',
     });
     setManualQuoteError('');
@@ -489,7 +489,7 @@ export default function App() {
                     <div>
                       <p className="text-xs font-bold text-white">Devis public Western Union</p>
                       <p className="mt-1 text-[11px] leading-relaxed text-gray-400">
-                        Ouvre l’estimateur, sélectionne Maroc, paiement par carte et réception sur compte bancaire.
+                        Ouvre l’estimateur, sélectionne Maroc, paiement par virement bancaire et réception sur compte bancaire.
                         Recopie ensuite le taux, les frais et le montant reçu.
                       </p>
                     </div>
