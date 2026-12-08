@@ -7,6 +7,8 @@ export function normalizeQuote(provider, quote, amount) {
     return {
       id: provider.id,
       name: provider.name,
+      logoText: provider.logoText,
+      affiliateUrl: quote?.quoteUrl || provider.quoteUrl,
       status: quote?.status || 'unavailable',
       reason: quote?.reason || 'Aucun devis vérifié disponible.',
       quoteUrl: quote?.quoteUrl || provider.quoteUrl,
@@ -30,6 +32,8 @@ export function normalizeQuote(provider, quote, amount) {
   return {
     id: provider.id,
     name: provider.name,
+    logoText: provider.logoText,
+    affiliateUrl: quote.quoteUrl || provider.quoteUrl,
     status: 'live',
     exchangeRate,
     transferFee,
