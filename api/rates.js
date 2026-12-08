@@ -1,7 +1,7 @@
 import { normalizeQuote } from './utils/normalizeQuote.js';
 
 const PROVIDERS = [
-  { id: 'westernunion', logoText: 'WU', name: 'Western Union', source: 'westernunion.com', quoteUrl: 'https://www.westernunion.com/fr/fr/web/send-money/start?ReceiveCountry=MA', paymentMethods: ['CARD'], deliveryMethods: ['BANK'] },
+  { id: 'westernunion', logoText: 'WU', name: 'Western Union', source: 'westernunion.com', quoteUrl: 'https://www.westernunion.com/fr/fr/web/send-money/start?ReceiveCountry=MA', requiredPaymentMethod: 'BANK', paymentMethods: ['BANK'], deliveryMethods: ['BANK'] },
   { id: 'remitly', logoText: 'R', name: 'Remitly', source: 'remitly.com', quoteUrl: 'https://www.remitly.com', paymentMethods: ['CARD', 'BANK'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
   { id: 'taptapsend', logoText: 'TT', name: 'TapTap Send', source: 'taptapsend.com', quoteUrl: 'https://www.taptapsend.com', paymentMethods: ['CARD'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
   { id: 'sendwave', logoText: 'SW', name: 'Sendwave', source: 'sendwave.com', quoteUrl: 'https://www.sendwave.com', paymentMethods: ['CARD'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
           receiveCountry: 'MA',
           sendCurrency: 'EUR',
           receiveCurrency: 'MAD',
-          paymentMethod: 'CARD',
+          paymentMethod: provider.requiredPaymentMethod || 'CARD',
           deliveryMethod: 'BANK',
         });
         return normalizeQuote(provider, quote, parsedAmount);
@@ -97,7 +97,7 @@ export default async function handler(req, res) {
       receiveCountry: 'MA',
       sendCurrency: 'EUR',
       receiveCurrency: 'MAD',
-      paymentMethod: 'CARD',
+      paymentMethod: 'BANK',
       deliveryMethod: 'BANK',
       amount: parsedAmount,
     },
