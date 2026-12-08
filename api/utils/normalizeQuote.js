@@ -17,6 +17,10 @@ export function normalizeQuote(provider, quote, amount) {
     };
   }
 
+  if (quote.paymentMethod !== 'CARD' || quote.deliveryMethod !== 'BANK') {
+    throw new Error(`Le devis de ${provider.id} ne correspond pas au paiement carte et au versement bancaire demandés.`);
+  }
+
   const exchangeRate = Number(quote.exchangeRate);
   const transferFee = Number(quote.transferFee);
   const receiveAmount = Number(quote.receiveAmount);
