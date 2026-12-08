@@ -97,7 +97,7 @@ export default async function handler(req, res) {
       receiveCountry: 'MA',
       sendCurrency: 'EUR',
       receiveCurrency: 'MAD',
-      paymentMethod: 'CARD',
+      paymentMethod: 'BANK',
       deliveryMethod: 'BANK',
       amount: parsedAmount,
     },
