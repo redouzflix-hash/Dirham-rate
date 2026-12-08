@@ -1,12 +1,12 @@
 import { normalizeQuote } from './utils/normalizeQuote.js';
 
 const PROVIDERS = [
-  { id: 'westernunion', name: 'Western Union', source: 'westernunion.com', quoteUrl: 'https://www.westernunion.com/fr/fr/home.html', paymentMethods: ['CARD'], deliveryMethods: ['BANK'] },
-  { id: 'remitly', name: 'Remitly', source: 'remitly.com', quoteUrl: 'https://www.remitly.com', paymentMethods: ['CARD', 'BANK'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
-  { id: 'taptapsend', name: 'TapTap Send', source: 'taptapsend.com', quoteUrl: 'https://www.taptapsend.com', paymentMethods: ['CARD'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
-  { id: 'sendwave', name: 'Sendwave', source: 'sendwave.com', quoteUrl: 'https://www.sendwave.com', paymentMethods: ['CARD'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
-  { id: 'wise', name: 'Wise', source: 'wise.com', quoteUrl: 'https://wise.com', paymentMethods: ['CARD', 'BANK'], deliveryMethods: ['BANK'] },
-  { id: 'moneygram', name: 'MoneyGram', source: 'moneygram.com', quoteUrl: 'https://www.moneygram.com', paymentMethods: ['CARD', 'BANK'], deliveryMethods: ['BANK', 'CASH'] },
+  { id: 'westernunion', logoText: 'WU', name: 'Western Union', source: 'westernunion.com', quoteUrl: 'https://www.westernunion.com/fr/fr/home.html', paymentMethods: ['CARD'], deliveryMethods: ['BANK'] },
+  { id: 'remitly', logoText: 'R', name: 'Remitly', source: 'remitly.com', quoteUrl: 'https://www.remitly.com', paymentMethods: ['CARD', 'BANK'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
+  { id: 'taptapsend', logoText: 'TT', name: 'TapTap Send', source: 'taptapsend.com', quoteUrl: 'https://www.taptapsend.com', paymentMethods: ['CARD'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
+  { id: 'sendwave', logoText: 'SW', name: 'Sendwave', source: 'sendwave.com', quoteUrl: 'https://www.sendwave.com', paymentMethods: ['CARD'], deliveryMethods: ['BANK', 'CASH', 'WALLET'] },
+  { id: 'wise', logoText: 'W', name: 'Wise', source: 'wise.com', quoteUrl: 'https://wise.com', paymentMethods: ['CARD', 'BANK'], deliveryMethods: ['BANK'] },
+  { id: 'moneygram', logoText: 'MG', name: 'MoneyGram', source: 'moneygram.com', quoteUrl: 'https://www.moneygram.com', paymentMethods: ['CARD', 'BANK'], deliveryMethods: ['BANK', 'CASH'] },
 ];
 
 async function getMarketRate() {
