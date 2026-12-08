@@ -433,8 +433,8 @@ export default function App() {
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[10px] text-gray-400 uppercase block">Net Reçu</span>
-                    {(provider.status === 'live' || provider.status === 'manual_quote') ? (
+                    <span className="text-[10px] text-gray-400 uppercase block">{provider.status === "snapshot" ? "Montant estimé" : "Net Reçu"}</span>
+                    {(provider.status === 'live' || provider.status === 'snapshot') ? (
                       <>
                         <span className="text-lg font-bold text-white">
                           {provider.totalReceived.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}
